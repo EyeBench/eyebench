@@ -275,7 +275,7 @@ class SBSATProcessor(DatasetProcessor):
         ia_df['IA_FIRST_RUN_FIXATION_%'] = ia_df.groupby('unique_trial_id')[
             'FFD'
         ].transform(lambda x: x / x.sum())
-        ia_df['PARAGRAPH_RT'] = ia_df.groupby(Fields.UNIQUE_PARAGRAPH_ID)[
+        ia_df['PARAGRAPH_RT'] = ia_df.groupby('unique_trial_id')[
             'TFT'
         ].transform('sum')
         ia_df['IA_FIXATION_COUNT'] = ia_df['TFC']
