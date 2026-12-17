@@ -22,6 +22,7 @@ splits and one evaluation protocol, so results are comparable across studies.
 [:material-rocket-launch-outline: Get started](getting-started.md){ .md-button }
 [:material-file-document-outline: Paper](https://openreview.net/forum?id=LhbYJJ3MFd){ .md-button }
 [:fontawesome-brands-github: Code](https://github.com/EyeBench/eyebench){ .md-button }
+[:material-web: Project page](https://eyebench.github.io/){ .md-button }
 </div>
 
 <div class="eb-stats" markdown>

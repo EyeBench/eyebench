@@ -9,7 +9,8 @@ description: How to cite EyeBench.
 > Lena Jäger, Yevgeni Berzak.
 > **EyeBench: Predictive Modeling from Eye Movements in Reading.**
 > *NeurIPS 2025, Datasets and Benchmarks Track.*
-> [OpenReview](https://openreview.net/forum?id=LhbYJJ3MFd)
+> [OpenReview](https://openreview.net/forum?id=LhbYJJ3MFd) ·
+> [Project page](https://eyebench.github.io/)
 
 ```bibtex
 @inproceedings{shubireich2025eyebench,

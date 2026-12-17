@@ -152,10 +152,14 @@ nav:
   - Code reference: reference/
   - Changelog: changelog.md
   - Cite: citation.md
+  - Project page: https://eyebench.github.io/
 
 extra:
   generator: false
   social:
+    - icon: material/web
+      link: https://eyebench.github.io/
+      name: EyeBench project page
     - icon: fontawesome/brands/github
       link: https://github.com/EyeBench/eyebench
       name: EyeBench on GitHub

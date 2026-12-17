@@ -835,3 +835,9 @@
 .md-typeset figure.eb-figure figcaption {
   margin-left: 0;
 }
+
+/* External "Project page" tab: mark it as leaving the docs. */
+.md-tabs__link[href^="https://eyebench.github.io"]::after {
+  content: " ↗";
+  font-size: 0.85em;
+}
