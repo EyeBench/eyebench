@@ -125,7 +125,7 @@ class MECOProcessor(DatasetProcessor):
         ia_df['IA_DWELL_TIME_%'] = grouped['IA_DWELL_TIME'].transform(
             lambda x: x / np.sum(x)
         )
-        ia_df['PARAGRAPH_RT'] = ia_df.groupby(Fields.UNIQUE_PARAGRAPH_ID)[
+        ia_df['PARAGRAPH_RT'] = ia_df.groupby('unique_trial_id')[
             'IA_DWELL_TIME'
         ].transform('sum')
 

@@ -533,7 +533,7 @@ class IITBHGCProcessor(DatasetProcessor):
         ia_df['IA_DWELL_TIME_%'] = ia_df.groupby('unique_trial_id')[
             'IA_DWELL_TIME'
         ].transform(lambda x: x / x.sum() if x.sum() > 0 else 0)
-        ia_df['PARAGRAPH_RT'] = ia_df.groupby(Fields.UNIQUE_PARAGRAPH_ID)[
+        ia_df['PARAGRAPH_RT'] = ia_df.groupby('unique_trial_id')[
             'IA_DWELL_TIME'
         ].transform('sum')
         ia_df['IA_SKIP'] = (ia_df['Fix'] > 0).astype(int)
