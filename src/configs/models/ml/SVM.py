@@ -54,7 +54,9 @@ class SupportVectorMachineMLArgs(MLModelArgs):
         0.0  # It is only significant in ‘poly’ and ‘sigmoid’.
     )
     sklearn_pipeline_param_clf__shrinking: bool = True
-    sklearn_pipeline_param_clf__probability: bool = False
+    sklearn_pipeline_param_clf__probability: bool = (
+        True  # Needed for real AUROC scores and the validation log loss.
+    )
     sklearn_pipeline_param_clf__tol: float = 0.001
     sklearn_pipeline_param_clf__random_state: int = 1
     sklearn_pipeline_param_clf__class_weight: str = 'balanced'
