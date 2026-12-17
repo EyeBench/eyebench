@@ -1,5 +1,4 @@
 ---
-title: EyeBench
 description: A benchmark for predictive modeling from eye movements in reading.
 hide:
   - navigation
