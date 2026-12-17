@@ -54,5 +54,11 @@ packages = ["src"]
 [tool.ruff]
 extend-include = ["*.ipynb"]
 
+[tool.ruff.lint]
+# Pin the rule set that ruff used by default before 0.17, which widened its
+# defaults. CI installs the latest ruff, so without this pin new releases add
+# hundreds of new findings and fail the check.
+select = ["E4", "E7", "E9", "F"]
+
 [tool.ruff.format]
 quote-style = "single"
