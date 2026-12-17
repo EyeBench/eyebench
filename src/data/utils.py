@@ -466,8 +466,11 @@ def compute_fixation_trial_level_features(
                 ['IA_DWELL_TIME', 'IA_FIRST_FIXATION_DURATION']
             ].transform('mean')
         except IndexError:
-            grouped_means['IA_DWELL_TIME'] = np.nan
-            grouped_means['IA_FIRST_FIXATION_DURATION'] = np.nan
+            grouped_means = pd.DataFrame(
+                np.nan,
+                index=trial.index,
+                columns=['IA_DWELL_TIME', 'IA_FIRST_FIXATION_DURATION'],
+            )
         for et_measure in ['IA_DWELL_TIME', 'IA_FIRST_FIXATION_DURATION']:
             trial[f'{cluster_by}_normalized_{et_measure}'] = (
                 trial[et_measure] / grouped_means[et_measure]
@@ -479,7 +482,12 @@ def compute_fixation_trial_level_features(
     # universal_pos 17 (in beyelstm originally 16)
     for groupby_type_, groupby_fields in groupby_mappings:
         # TODO This shouldn't be hardcoded here
-        if groupby_type_ == 'ptb_pos':
+        # add_missing_features already maps ptb_pos to integers. Mapping the
+        # integers again with this string dictionary turned every value into
+        # NaN, so map only if the column still holds the string tags.
+        if groupby_type_ == 'ptb_pos' and not pd.api.types.is_numeric_dtype(
+            trial['ptb_pos']
+        ):
             value_to_number = {
                 'FUNC': 0,
                 'NOUN': 1,

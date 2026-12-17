@@ -37,6 +37,11 @@ warnings.simplefilter(action='ignore', category=FutureWarning)
 os.environ['TOKENIZERS_PARALLELISM'] = 'false'  # to avoid warnings
 
 
+MISSING_RCS_SCORE = -1
+# Bump when feature extraction changes so stale feature caches are not reused.
+FEATURES_CACHE_VERSION = 2
+
+
 class ETDataset(TorchDataset):
     """
     A base class for eye tracking datasets.
@@ -484,7 +489,10 @@ class ETDataset(TorchDataset):
 
         return (
             FEATURES_CACHE_FOLDER
-            / (f'{self.data_name}_{self.prediction_mode}_{self.model_name}')
+            / (
+                f'{self.data_name}_{self.prediction_mode}_{self.model_name}'
+                f'_v{FEATURES_CACHE_VERSION}'
+            )
             / f'fold_{cfg.data.fold_index}'
             / f'{self.regime_name}_{self.set_name}.pkl'
         )
@@ -570,9 +578,21 @@ class ETDataset(TorchDataset):
             )
             if self.use_fixation_data:
                 scanpath = features['scanpath'][idx, :]
-                actual_scanpath = scanpath[scanpath >= 0]  # Remove padding values
-
-                group_inversions = group_inversions[actual_scanpath]
+                # Keep one row per fixation, including fixations outside any
+                # word (IA id -1), so rows stay aligned with fixation_features.
+                actual_scanpath = scanpath[scanpath != SCANPATH_PADDING_VAL]
+                off_word = actual_scanpath < 0
+                rows = group_inversions[actual_scanpath.clamp(min=0)]
+                if off_word.any():
+                    if inv_list_to_token_word_attn_mask:
+                        # Off-word fixations attend only to the <s> token.
+                        off_word_row = torch.zeros(rows.size(dim=1))
+                        off_word_row[0] = 1
+                    else:
+                        # -1 means no aligned token (zero position embedding).
+                        off_word_row = torch.full((rows.size(dim=1),), -1)
+                    rows[off_word] = off_word_row.to(rows.dtype)
+                group_inversions = rows
 
                 # Pad group_inversions to max_scanpath_len
                 num_padding_rows = self.max_scanpath_len - group_inversions.size(dim=0)
@@ -677,6 +697,50 @@ class ETDataset(TorchDataset):
         eyes = np.nan_to_num(eyes, nan=0.0)  # TODO this shouldn't be needed
         return eyes, eye_seq_len, pad_length
 
+    def drop_rows_without_label(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Drop rows of trials that have no label for the current task.
+
+        CopCo readers without a reading comprehension score are stored with
+        RCS_score = -1 (MISSING_RCS_SCORE) so the shared CopCo folds can still be
+        built. They must not be used as regression targets.
+        """
+        if self.target_column not in df.columns:
+            return df
+        missing = df[self.target_column].isna()
+        if self.target_column == 'RCS_score':
+            missing |= df[self.target_column] == MISSING_RCS_SCORE
+        if missing.any():
+            n_trials = df.loc[missing, self.trial_groupby_columns].drop_duplicates()
+            logger.info(
+                f'Dropping {len(n_trials)} trials without a {self.target_column} label'
+            )
+            df = df.loc[~missing].reset_index(drop=True)
+        return df
+
+    def fill_missing_within_trials(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Forward and backward fill missing values inside each trial only, so
+        values never leak from one trial (or reader) into another. Values that
+        are missing for a whole trial fall back to a fill across the frame.
+        """
+        fill_cols = [c for c in df.columns if c not in self.trial_groupby_columns]
+        if not fill_cols or not df[fill_cols].isna().any().any():
+            return df
+        df = df.copy()
+        grouped = df.groupby(self.trial_groupby_columns, sort=False)
+        df[fill_cols] = grouped[fill_cols].ffill()
+        grouped = df.groupby(self.trial_groupby_columns, sort=False)
+        df[fill_cols] = grouped[fill_cols].bfill()
+        still_missing = df[fill_cols].isna().any()
+        if still_missing.any():
+            cols = still_missing[still_missing].index.tolist()
+            warnings.warn(
+                f'{cols} are missing for whole trials. Filling them across trials.'
+            )
+            df[cols] = df[cols].ffill().bfill()
+        return df
+
     def get_labels(self) -> torch.Tensor:
         labels_list = []
         for grouped_data_key in tqdm(self.ordered_key_list, desc='Label'):
@@ -706,7 +770,7 @@ class ETDataset(TorchDataset):
             regime_name=self.regime_name,
         )
 
-        ia_data = load_data_partial(data_type=DataType.IA)
+        ia_data = self.drop_rows_without_label(load_data_partial(data_type=DataType.IA))
         if cfg.data.task != PredMode.RC and cfg.data.n_questions_per_item > 1:
             before = len(ia_data)
             ia_data = (
@@ -726,7 +790,7 @@ class ETDataset(TorchDataset):
                     filtered_ia.columns[filtered_ia.isna().any()].tolist()
                 }. Forward filling and backward filling.',
             )
-        filtered_ia = filtered_ia.ffill().bfill()
+        filtered_ia = self.fill_missing_within_trials(filtered_ia)
         self.grouped_ia_data = filtered_ia.groupby(self.trial_groupby_columns)
         self.ordered_key_list = list(self.grouped_ia_data.groups)
         if self.ia_feature_cols:
@@ -742,7 +806,9 @@ class ETDataset(TorchDataset):
             self.ia_scaler = None
 
         if self.use_fixation_data:
-            fixation_data = load_data_partial(data_type=DataType.FIXATIONS)
+            fixation_data = self.drop_rows_without_label(
+                load_data_partial(data_type=DataType.FIXATIONS)
+            )
             if cfg.data.task != PredMode.RC and cfg.data.n_questions_per_item > 1:
                 before = len(fixation_data)
                 fixation_data = (
@@ -769,7 +835,7 @@ class ETDataset(TorchDataset):
                         ].tolist()
                     }. Forward filling and backward filling.',
                 )
-            filtered_fixations = filtered_fixations.ffill().bfill()
+            filtered_fixations = self.fill_missing_within_trials(filtered_fixations)
 
             # filtered_fixations = remove_nan_values(filtered_fixations)
 
@@ -899,12 +965,12 @@ class ETDataset(TorchDataset):
                 trial = trial[
                     (
                         trial[Fields.FIXATION_REPORT_IA_ID_COL_NAME]
-                        > int(truncated_words)
+                        >= int(truncated_words)
                     )
                     | (trial[Fields.FIXATION_REPORT_IA_ID_COL_NAME] == -1)
                 ].copy()
                 scanpath = scanpath[
-                    (scanpath > int(truncated_words)) | (scanpath == -1)
+                    (scanpath >= int(truncated_words)) | (scanpath == -1)
                 ].copy()
                 # decrease by truncated_words for all that are not -1
                 scanpath = scanpath.apply(
