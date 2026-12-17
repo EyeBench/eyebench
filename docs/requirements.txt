@@ -1,4 +1,8 @@
-mkapi
-mkdocs-include-dir-to-nav
-mkdocs-include-markdown-plugin
-mkdocs-material
+# Documentation build dependencies (used by CI and `mkdocs serve`).
+# Material for MkDocs >= 9.7.5 caps MkDocs below 2.0, which is incompatible.
+mkdocs>=1.6,<2
+mkdocs-material>=9.7.5,<10
+mkdocstrings[python]>=0.30
+mkdocs-gen-files>=0.5
+mkdocs-literate-nav>=0.6
+mkdocs-include-markdown-plugin>=7

@@ -1,244 +1,146 @@
-# EyeBench: Predictive Modeling from Eye Movements in Reading
-
-[![python](https://img.shields.io/badge/Python-3.12-3776AB.svg?style=flat&logo=python&logoColor=white)](https://www.python.org)
-[![Ruff](https://github.com/EyeBench/eyebench/actions/workflows/ruff.yml/badge.svg?branch=main)](https://github.com/EyeBench/eyebench/actions/workflows/ruff.yml)
-
 ---
-![EyeBench Overview](figures/eyebench_overview.png)
-*Figure 1: Overview of EyeBench v1.0. The benchmark curates multiple datasets for predicting reader properties (👩), and reader–text interactions (👩+📝) from eye movements. * marks prediction tasks newly introduced in EyeBench. The data are preprocessed and standardized into aligned text and gaze sequences, which are then used as input to models trained to predict task-specific targets. The models are systematically evaluated under three generalization regimes — unseen readers, unseen texts, or both. The benchmark supports the evaluation and addition of new models, datasets, and tasks.*
-
+description: A benchmark for predictive modeling from eye movements in reading.
+hide:
+  - navigation
+  - toc
 ---
 
-## 🧠 Introduction
+<div class="eb-hero" markdown>
 
-**EyeBench** is the first benchmark designed to evaluate machine learning models that decode cognitive and linguistic information from eye movements during reading.  
-It provides a standardized, extensible framework for **predictive modeling from eye tracking data**, aiming to bridge **cognitive science and multimodal AI**.
+<div class="eb-hero-art" markdown="0"><svg class="eb-scanpath" viewBox="0 0 440 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="20" y="39" width="72" height="14" rx="4" class="eb-sp-word"/><rect x="104" y="39" width="44" height="14" rx="4" class="eb-sp-word"/><rect x="160" y="39" width="40" height="14" rx="4" class="eb-sp-word"/><rect x="212" y="39" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="252" y="39" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="300" y="39" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="348" y="39" width="72" height="14" rx="4" class="eb-sp-word"/><rect x="20" y="83" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="60" y="83" width="52" height="14" rx="4" class="eb-sp-word"/><rect x="124" y="83" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="164" y="83" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="212" y="83" width="40" height="14" rx="4" class="eb-sp-word"/><rect x="264" y="83" width="40" height="14" rx="4" class="eb-sp-word"/><rect x="316" y="83" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="364" y="83" width="52" height="14" rx="4" class="eb-sp-word"/><rect x="20" y="127" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="68" y="127" width="40" height="14" rx="4" class="eb-sp-word"/><rect x="120" y="127" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="160" y="127" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="208" y="127" width="52" height="14" rx="4" class="eb-sp-word"/><rect x="272" y="127" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="312" y="127" width="40" height="14" rx="4" class="eb-sp-word"/><rect x="364" y="127" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="20" y="171" width="52" height="14" rx="4" class="eb-sp-word"/><rect x="84" y="171" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="124" y="171" width="44" height="14" rx="4" class="eb-sp-word"/><rect x="180" y="171" width="64" height="14" rx="4" class="eb-sp-word"/><rect x="256" y="171" width="40" height="14" rx="4" class="eb-sp-word"/><rect x="308" y="171" width="44" height="14" rx="4" class="eb-sp-word"/><rect x="364" y="171" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="20" y="215" width="64" height="14" rx="4" class="eb-sp-word"/><rect x="96" y="215" width="44" height="14" rx="4" class="eb-sp-word"/><rect x="152" y="215" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="200" y="215" width="52" height="14" rx="4" class="eb-sp-word"/><rect x="264" y="215" width="72" height="14" rx="4" class="eb-sp-word"/><rect x="348" y="215" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="20" y="259" width="36" height="14" rx="4" class="eb-sp-word"/><rect x="68" y="259" width="28" height="14" rx="4" class="eb-sp-word"/><rect x="108" y="259" width="52" height="14" rx="4" class="eb-sp-word"/><rect x="172" y="259" width="22" height="14" rx="4" class="eb-sp-word"/><rect x="206" y="259" width="40" height="14" rx="4" class="eb-sp-word"/><path d="M58.4 46 L176.3 46 L226.3 46 L269.0 46 L388.5 46 L30.8 90 L83.6 90 L133.7 90 L224.5 90 L285.2 90 L330.5 90 L37.1 134 L90.1 134 L178.3 134 L235.0 134 L327.4 134 L372.6 134 L88.0 134 L38.2 178 L138.0 178 L213.4 178 L333.3 178 L376.6 178 L56.2 222 L118.5 222 L230.5 222 L289.4 222 L358.9 222 L33.6 266 L79.9 266 L138.5 266 L181.6 266" class="eb-sp-path"/><circle cx="58.4" cy="46" r="8" class="eb-sp-fix" style="--i:0"/><circle cx="176.3" cy="46" r="6" class="eb-sp-fix" style="--i:1"/><circle cx="226.3" cy="46" r="6" class="eb-sp-fix" style="--i:2"/><circle cx="269.0" cy="46" r="9" class="eb-sp-fix" style="--i:3"/><circle cx="388.5" cy="46" r="11" class="eb-sp-fix" style="--i:4"/><circle cx="30.8" cy="90" r="5" class="eb-sp-fix" style="--i:5"/><circle cx="83.6" cy="90" r="6" class="eb-sp-fix" style="--i:6"/><circle cx="133.7" cy="90" r="8" class="eb-sp-fix" style="--i:7"/><circle cx="224.5" cy="90" r="11" class="eb-sp-fix" style="--i:8"/><circle cx="285.2" cy="90" r="9" class="eb-sp-fix" style="--i:9"/><circle cx="330.5" cy="90" r="7" class="eb-sp-fix" style="--i:10"/><circle cx="37.1" cy="134" r="8" class="eb-sp-fix" style="--i:11"/><circle cx="90.1" cy="134" r="7" class="eb-sp-fix" style="--i:12"/><circle cx="178.3" cy="134" r="5" class="eb-sp-fix" style="--i:13"/><circle cx="235.0" cy="134" r="7" class="eb-sp-fix" style="--i:14"/><circle cx="327.4" cy="134" r="8" class="eb-sp-fix" style="--i:15"/><circle cx="372.6" cy="134" r="8" class="eb-sp-fix" style="--i:16"/><circle cx="88.0" cy="134" r="10" class="eb-sp-fix" style="--i:17"/><circle cx="38.2" cy="178" r="5" class="eb-sp-fix" style="--i:18"/><circle cx="138.0" cy="178" r="7" class="eb-sp-fix" style="--i:19"/><circle cx="213.4" cy="178" r="8" class="eb-sp-fix" style="--i:20"/><circle cx="333.3" cy="178" r="8" class="eb-sp-fix" style="--i:21"/><circle cx="376.6" cy="178" r="8" class="eb-sp-fix" style="--i:22"/><circle cx="56.2" cy="222" r="8" class="eb-sp-fix" style="--i:23"/><circle cx="118.5" cy="222" r="7" class="eb-sp-fix" style="--i:24"/><circle cx="230.5" cy="222" r="6" class="eb-sp-fix" style="--i:25"/><circle cx="289.4" cy="222" r="6" class="eb-sp-fix" style="--i:26"/><circle cx="358.9" cy="222" r="9" class="eb-sp-fix" style="--i:27"/><circle cx="33.6" cy="266" r="5" class="eb-sp-fix" style="--i:28"/><circle cx="79.9" cy="266" r="7" class="eb-sp-fix" style="--i:29"/><circle cx="138.5" cy="266" r="11" class="eb-sp-fix" style="--i:30"/><circle cx="181.6" cy="266" r="11" class="eb-sp-fix" style="--i:31"/></svg></div>
 
-EyeBench curates multiple publicly available datasets and tasks, covering both **reader properties** and **reader–text interactions**, and includes **baselines**, **state-of-the-art models**, and **evaluation protocols** that ensure reproducibility and comparability across studies.
+<p class="eb-eyebrow" markdown>:material-trophy-outline: NeurIPS 2025 · Datasets & Benchmarks Track</p>
 
-Progress on EyeBench is expected to advance both **scientific understanding of human language processing** and **practical applications** such as adaptive educational systems and cognitive-aware user interfaces.
+# <span class="eb-gradient">EyeBench</span>: Predictive Modeling from Eye Movements in Reading
 
-Official repository: [https://github.com/EyeBench/eyebench](https://github.com/EyeBench/eyebench)
+The first benchmark for machine learning models that decode cognitive and linguistic
+information about a reader from their eye movements. Harmonized datasets, shared
+splits and one evaluation protocol, so results are comparable across studies.
 
----
+<div class="eb-actions" markdown>
+[:material-podium: Leaderboard](results/index.md){ .md-button .md-button--primary }
+[:material-rocket-launch-outline: Get started](getting-started.md){ .md-button }
+[:material-file-document-outline: Paper](https://openreview.net/forum?id=LhbYJJ3MFd){ .md-button }
+[:fontawesome-brands-github: Code](https://github.com/EyeBench/eyebench){ .md-button }
+[:material-web: Project page](https://eyebench.github.io/){ .md-button }
+</div>
 
-## 📚 Tasks and Datasets
+<div class="eb-stats" markdown>
+<div><strong>7</strong><span>prediction tasks</span></div>
+<div><strong>6</strong><span>eye-tracking datasets</span></div>
+<div><strong>3</strong><span>generalization regimes</span></div>
+<div><strong>15</strong><span>models & baselines</span></div>
+</div>
 
-EyeBench v1.0 includes **seven prediction tasks** spanning **six harmonized datasets**.  
-Each task is formulated as a **single-trial prediction problem** from a reader’s eye movements while reading a passage (and optionally an auxiliary text, such as a question or claim).
+</div>
 
-### Reader Properties (👤)
+## What EyeBench measures
 
-| Task | Dataset | Type | Target |
-|------|----------|------|--------|
-| **Reading Comprehension Skill** | CopCo | Regression | Continuous comprehension score (1–10) |
-| **Vocabulary Knowledge** | MECO L2 | Regression | LexTALE vocabulary test score (0–100) |
-| **Dyslexia Detection** | CopCo | Classification | Clinically diagnosed dyslexia (yes/no) |
+Each task is a **single-trial prediction problem**: given one reader's eye movements
+over one passage (and optionally a question or claim), predict a property of the reader,
+or of how that reader interacted with that text.
 
-### Reader–Text Interactions (👤 + 📖)
+<div class="grid cards" markdown>
 
-| Task | Dataset(s) | Type | Target |
-|------|-------------|------|--------|
-| **Reading Comprehension** | OneStop, SB-SAT, PoTeC | Classification | Correct answer to a comprehension question |
-| **Subjective Text Difficulty** | SB-SAT | Regression | Perceived difficulty rating (Likert) |
-| **Domain Expertise** | PoTeC | Classification | High vs low domain expertise |
-| **Claim Verification** | IITB-HGC | Classification | Correct claim verification judgment |
+-   :material-account-outline:{ .lg .middle } **Reader properties**
 
-### Datasets Overview
+    ---
 
-| Dataset | Language | Group | #Participants | #Words | #Fixations | Tasks |
-|----------|-----------|--------|----------------|----------|-------------|--------|
-| OneStop (Ordinary Reading) | English | L1 | 180 | 19 427 | 1.1 M | Reading Comprehension |
-| SB-SAT | English | L1/L2 | 95 | 2 622 | 263 k | Reading Comprehension, Subjective Text Difficulty |
-| PoTeC | German | L1 | 75 | 1 895 | 404 k | Reading Comprehension, Domain Expertise |
-| MECO L2 | English | L2 | 1 098 | 1 646 | 2.4 M | Vocabulary Knowledge |
-| CopCo | Danish | L1/L2/L1-Dyslexia | 57 | 32 140 | 398 k | Reading Comprehension Skill, Dyslexia Detection |
-| IITB-HGC | English | L1/L2 | 5 | 53 528 | 164 k | Claim Verification |
+    Who is reading? Predict stable traits of the reader.
 
----
+    - Reading comprehension skill · CopCo
+    - Vocabulary knowledge · MECO L2
+    - Dyslexia detection · CopCo
 
-## 🧩 Implemented Models and Baselines
+-   :material-text-box-search-outline:{ .lg .middle } **Reader–text interactions**
 
-EyeBench provides **12 implemented models** and **6 baselines**, unified under a shared training and evaluation framework.
+    ---
 
-### Neural Models
+    How did this reader engage with this text?
 
-- **AhnCNN** – CNN over fixation sequences (coordinates, durations, pupil size)  
-- **AhnRNN** – RNN variant of AhnCNN  
-- **BEyeLSTM** – LSTM combining sequential fixations and global gaze statistics  
-- **PLM-AS** – LSTM processing fixation-ordered word embeddings  
-- **PLM-AS-RM** – RNN integrating fixation-ordered embeddings with reading measures  
-- **RoBERTEye-W** – Transformer integrating word embeddings and word-level gaze features  
-- **RoBERTEye-F** – Fixation-level variant of RoBERTEye-W  
-- **MAG-Eye** – Multimodal Adaptation Gate injecting gaze into transformer layers  
-- **PostFusion-Eye** – Cross-attention fusion of RoBERTa embeddings and CNN fixation features  
+    - Reading comprehension · OneStop, SB-SAT, PoTeC
+    - Subjective text difficulty · SB-SAT
+    - Domain expertise · PoTeC
+    - Claim verification · IITB-HGC
 
-### Traditional ML Models
+-   :material-shield-check-outline:{ .lg .middle } **Three generalization regimes**
 
-- **Logistic / Linear Regression**  
-- **Support Vector Machine (SVM / SVR)**  
-- **Random Forest (Classifier / Regressor)**  
+    ---
 
-### Baselines
+    Every model is tested on **unseen readers**, **unseen texts**, and **both
+    unseen**, so you can tell a model that learns readers from one that
+    memorizes materials.
 
-- **Random** and **Majority Class** (classification)  
-- **Mean** and **Median** (regression)  
-- **Reading Speed**  
-- **Text-Only RoBERTa** (no gaze input)
+    [:octicons-arrow-right-24: Evaluation protocol](benchmark/evaluation.md)
 
----
+-   :material-puzzle-outline:{ .lg .middle } **Built to be extended**
 
-## 🧮 Evaluation Protocol
+    ---
 
-EyeBench evaluates models under **three complementary generalization regimes**:
+    Add your model or dataset to the shared training and evaluation framework
+    and get numbers that sit directly beside the published baselines.
 
-| Regime | Description | Typical Use Case |
-|---------|-------------|------------------|
-| **Unseen Reader** | Texts seen, readers unseen | New readers, known materials |
-| **Unseen Text** | Readers seen, texts unseen | Personalized reading of new content |
-| **Unseen Reader & Text** | Both unseen | Fully general setting |
+    [:octicons-arrow-right-24: Add a model or dataset](contributing.md)
 
-### Metrics
+</div>
 
-- **Classification:** AUROC, Balanced Accuracy  
-- **Regression:** RMSE, MAE, R²  
-- **Aggregate:** Average Normalized Score and Mean Rank across all task–dataset pairs.
+## Overview
 
----
+<figure class="eb-figure" markdown>
+![EyeBench overview: tasks and datasets, data harmonization, modeling and evaluation](figures/eyebench_overview.png){ loading=lazy }
+<figcaption markdown>
+**Overview of EyeBench v1.0.** The benchmark curates multiple datasets for predicting
+reader properties and reader–text interactions from eye movements. The data are
+preprocessed and standardized into aligned text and gaze sequences, which are then used
+as input to models trained to predict task-specific targets. Models are evaluated under
+three generalization regimes: unseen readers, unseen texts, or both.
+</figcaption>
+</figure>
 
-## ⚙️ Getting Started
+## Explore
 
-### 1. Clone and Install
+<div class="grid cards" markdown>
 
-```bash
-git clone https://github.com/EyeBench/eyebench.git
-cd eyebench
-mamba env create -f environment.yml
-conda activate eyebench
-```
+-   :material-database-outline:{ .lg .middle } [**Tasks & datasets**](benchmark/tasks.md)
 
-### 2. Download and Preprocess Data
+    ---
 
-```bash
-bash src/data/preprocessing/get_data.sh
-```
+    Seven tasks over OneStop, SB-SAT, PoTeC, MECO L2, CopCo and IITB-HGC.
 
-This script downloads, harmonizes, and creates standardized folds for all datasets under `data/processed/`.
+-   :material-brain:{ .lg .middle } [**Models & baselines**](benchmark/models.md)
 
-### 3. Log into Weights & Biases (WandB)
+    ---
 
-```bash
-wandb login
-```
+    Neural, traditional ML and baseline models, and the gaze features each one uses.
 
----
+-   :material-podium:{ .lg .middle } [**Leaderboard**](results/index.md)
 
-## 🚀 Usage
+    ---
 
-### Train a Model
+    Overall ranking, per-task results and every metric for every regime.
 
-```bash
-python src/run/single_run/train.py +trainer=TrainerDL +model=RoBERTEyeW +data=OneStop_TRC
-```
+-   :material-console:{ .lg .middle } [**Get started**](getting-started.md)
 
-### Run a Hyperparameter Sweep
+    ---
 
-```bash
-bash src/run/multi_run/sweep_wrapper.sh --data_tasks CopCo_TYP --folds 0,1,2,3 --cuda 0,1
-```
+    Install, download the data, and train and test your first model.
 
-### Test a Model
+</div>
 
-```bash
-python src/run/single_run/test_dl.py +model=RoBERTEyeW +data=OneStop_TRC
-```
-
-Results are stored under:
-`
-results/raw/{data_model_trainer_task}/fold_index={i}/trial_level_test_results.csv
-results/eyebench_benchmark_results/{metric}.csv
-`
-
----
-
-## 🧠 Adding a New Model
-
-1. Create a file under `src/models/YourModel.py` inheriting from `BaseModel`.
-   Implement `forward()` and `shared_step()` methods.
-2. Register it in:
-
-    - `src/configs/enums.py` → `ModelNames`
-    - `src/configs/model_args.py` → model config class
-    - `src/configs/config.py` → `ModelMapping`
-
-3. Define its default parameters and search space in `src/run/multi_run/search_spaces.py`.
-4. Verify integration:
-
-```bash
-bash run_commands/utils/model_checker.sh
-```
-
----
-
-## 📊 Adding a New Dataset
-
-1. Store raw or preprocessed data in `data/YOUR_DATASET/`.
-2. Define its loading logic in `src/data/datasets/YOUR_DATASET.py` (inherits from `ETDataset`).
-3. Add preprocessing logic under `src/data/preprocessing/dataset_preprocessing/YOUR_DATASET.py`.
-4. Register the dataset in `src/configs/data.py` and `src/configs/constants.py`.
-5. Add a corresponding task configuration class if it supports multiple tasks.
-
-Datasets must comply with EyeBench’s selection criteria:
-
-- Passage-level texts
-- ≥ 500 Hz sampling rate
-- Publicly available raw or fixation-level data
-- Released texts and gaze–text alignment
-
----
-
-## 📘 Documentation
-
-To build the local documentation site:
-
-```bash
-pip install mkdocs mkdocs-material 'mkdocstrings[python]' mkdocs-gen-files mkdocs-literate-nav
-mkdocs serve
-```
-
----
-
-## 📄 Citation
+## Cite EyeBench
 
 If you use EyeBench in your research, please cite:
 
-> Omer Shubi, David R. Reich, Keren Gruteke Klein, Yuval Angel, Paul Prasse, Lena Jäger, Yevgeni Berzak.
-> **EyeBench: Predictive Modeling from Eye Movements in Reading.**
-> *NeurIPS 2025.*
-
 ```bibtex
-@inproceedings{shubi2025eyebench,
-  title={EyeBench: Predictive Modeling from Eye Movements in Reading},
-  author={Omer Shubi and David R. Reich and Keren Gruteke Klein and Yuval Angel and Paul Prasse and Lena Jäger and Yevgeni Berzak},
-  booktitle={Advances in Neural Information Processing Systems},
-  year={2025}
+@inproceedings{shubireich2025eyebench,
+  title={{EyeBench}: {P}redictive Modeling from Eye Movements in Reading},
+  author={Shubi, Omer and Reich, David Robert and Gruteke Klein, Keren and Angel, Yuval and Prasse, Paul and J{\"a}ger, Lena Ann and Berzak, Yevgeni},
+  booktitle={The Thirty-ninth Annual Conference on Neural Information Processing Systems Datasets and Benchmarks Track},
+  year={2025},
+  url={https://openreview.net/forum?id=LhbYJJ3MFd}
 }
 ```
 
----
-
-## 🤝 Acknowledgments
-
-EyeBench development is supported by:
-
-- **COST Action MultiplEYE (CA21131)**
-- **Swiss National Science Foundation (EyeNLG, IZCOZ0 _220330)**
-- **Israel Science Foundation (grant 1499/22)**
-
----
-
-## 🧩 License
-
-All datasets included in EyeBench follow their respective original licenses.
-Code released under the [MIT License](LICENSE).
-
+<small>EyeBench is supported by COST Action MultiplEYE (CA21131), the Swiss National
+Science Foundation (EyeNLG, IZCOZ0_220330) and the Israel Science Foundation
+(grant 1499/22).</small>

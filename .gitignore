@@ -387,3 +387,7 @@ rsconnect/
 !parse_to_csv.py
 !logs/by_data_task
 !docs/stylesheets/extra.css
+
+# Docs site assets (the Web rules above would otherwise hide them)
+!docs/javascripts/*.js
+!docs/stylesheets/*.css

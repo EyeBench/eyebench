@@ -1,34 +1,104 @@
 site_name: EyeBench
+site_description: >-
+  EyeBench: a benchmark for predictive modeling from eye movements in reading.
+  Seven prediction tasks, six harmonized eye-tracking datasets, and a shared
+  evaluation protocol for models that decode readers from their gaze.
+site_url: https://eyebench.github.io/eyebench/
+repo_url: https://github.com/EyeBench/eyebench
+repo_name: EyeBench/eyebench
+edit_uri: edit/main/docs/
+copyright: >-
+  &copy; 2025&ndash;2026 The EyeBench authors &middot;
+  Code released under the MIT License
+
 theme:
   name: material
+  language: en
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to system preference
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil-outline
   features:
-    - navigation.top
-    - navigation.path
-    - navigation.prune
-    - navigation.indexes
+    - announce.dismiss
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.tooltips
+    - content.action.edit
     - navigation.tabs
     - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.path
+    - navigation.top
+    - navigation.footer
     - navigation.instant
     - navigation.instant.prefetch
     - navigation.instant.progress
     - navigation.tracking
-    - navigation.sections
-  favicon: gfx/favicon.png
-  icon:
-    repo: fontawesome/brands/github
-    logo: material/chart-bar
+    - search.suggest
+    - search.highlight
+    - search.share
+    - toc.follow
 
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - javascripts/leaderboard.js
+
 markdown_extensions:
-  - pymdownx.blocks.tab:
-      alternate_style: true
+  - abbr
   - admonition
   - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      permalink_title: Link to this section
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
-  - tables
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.blocks.tab:
+      alternate_style: true
 
 plugins:
   - search
@@ -43,28 +113,56 @@ plugins:
       handlers:
         python:
           paths: [src]
+          options:
+            show_root_heading: true
+            show_source: true
+            docstring_style: google
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+
+exclude_docs: |
+  gen_metric_tables.py
+  gen_ref_pages.py
+  requirements.txt
 
 nav:
   - Home: index.md
-  - Aggregated Results:
+  - Benchmark:
+      - Tasks & datasets: benchmark/tasks.md
+      - Models & baselines: benchmark/models.md
+      - Evaluation protocol: benchmark/evaluation.md
+      - Data notes: NOTES.md
+  - Leaderboard:
       - results/index.md
-  - Task-Level Results:
-      - Reading Comprehension Skill (CopCo): results/copco_rcs.md
-      - Dyslexia Detection (CopCo): results/copco_typ.md
-      - Claim Verification (IITBHGC): results/iitbhgc_cv.md
-      - Vocabulary Knowledge (MECO L2): results/mecol2_lex.md
-      - Reading Comprehension (OneStop): results/onestop_rc.md
-      - Domain Expertise (PoTeC): results/potec_de.md
-      - Reading Comprehension (PoTeC): results/potec_rc.md
-      - Reading Comprehension (SBSAT): results/sbsat_rc.md
-      - Subjective Text Difficulty (SBSAT): results/sbsat_std.md
-  - Code Reference: reference/
-  - Data Notes: NOTES.md
+      - Reader properties:
+          - Reading Comprehension Skill (CopCo): results/copco_rcs.md
+          - Vocabulary Knowledge (MECO L2): results/mecol2_lex.md
+          - Dyslexia Detection (CopCo): results/copco_typ.md
+      - Reader–text interactions:
+          - Reading Comprehension (OneStop): results/onestop_rc.md
+          - Reading Comprehension (SB-SAT): results/sbsat_rc.md
+          - Reading Comprehension (PoTeC): results/potec_rc.md
+          - Subjective Text Difficulty (SB-SAT): results/sbsat_std.md
+          - Domain Expertise (PoTeC): results/potec_de.md
+          - Claim Verification (IITB-HGC): results/iitbhgc_cv.md
+  - Get started:
+      - Installation & usage: getting-started.md
+      - Add a model or dataset: contributing.md
+  - Code reference: reference/
+  - Changelog: changelog.md
+  - Cite: citation.md
+  - Project page: https://eyebench.github.io/
 
 extra:
+  generator: false
   social:
-    - icon: fontawesome/brands/github-alt
-      link: https://github.com/eyebench/eyebench.github.io
-
-copyright: |
-  &copy; 2025 <a href="https://github.com/EyeBench/" target="_blank" rel="noopener">EyeBench</a>
+    - icon: material/web
+      link: https://eyebench.github.io/
+      name: EyeBench project page
+    - icon: fontawesome/brands/github
+      link: https://github.com/EyeBench/eyebench
+      name: EyeBench on GitHub
+    - icon: material/file-document-outline
+      link: https://openreview.net/forum?id=LhbYJJ3MFd
+      name: EyeBench paper (NeurIPS 2025)
