@@ -73,6 +73,19 @@ class SharedBaseModel:
             logger.info('Not using class weights')
 
 
+class FlatMSELoss(nn.MSELoss):
+    """MSE loss that flattens predictions and targets before comparing them.
+
+    Regression heads return logits of shape (B, 1) while labels have shape (B,).
+    Plain nn.MSELoss broadcasts those to (B, B) and averages over every
+    prediction-label pair, so the loss no longer depends on matching each
+    prediction to its own label.
+    """
+
+    def forward(self, input: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        return super().forward(input.reshape(-1).float(), target.reshape(-1).float())
+
+
 class BaseModel(pl.LightningModule, SharedBaseModel):
     """Base model class for the multi-modal models."""
 
@@ -103,7 +116,7 @@ class BaseModel(pl.LightningModule, SharedBaseModel):
         }
 
         if self.task == TaskTypes.REGRESSION:
-            self.loss = nn.MSELoss()
+            self.loss = FlatMSELoss()
         else:
             if model_args.use_class_weighted_loss:
                 self.loss = nn.CrossEntropyLoss(weight=torch.tensor(self.class_weights))
@@ -668,6 +681,7 @@ class BaseMLModel(SharedBaseModel):
 
         self.acc_y_true_val = []
         self.acc_y_pred_val = []
+        self.acc_y_prob_val = []
 
         self.trial_level_feature_names: Union[None, list[str]] = None
 
@@ -769,6 +783,8 @@ class BaseMLModel(SharedBaseModel):
         if stage == 'val':
             self.acc_y_true_val.append(self.y_true)
             self.acc_y_pred_val.append(self.preds)
+            if self.probs is not None:
+                self.acc_y_prob_val.append(self.probs)
 
         self._on_eval_end()
 
@@ -898,18 +914,22 @@ class BaseMLModel(SharedBaseModel):
                     )
                 )
 
+            # Classification: log loss on predicted probabilities, not on hard
+            # labels (which reduces log loss to a scaled error rate).
+            loss_kwargs = {}
+            if self.task == TaskTypes.REGRESSION:
+                y_pred_for_loss = all_val_y_pred
+            else:
+                y_pred_for_loss = torch.cat(self.acc_y_prob_val)
+                loss_kwargs['labels'] = list(range(self.num_classes))
             if self.model_args.use_class_weighted_loss:
                 # Map each y_true to its class weight
-                sample_weight = np.array(
+                loss_kwargs['sample_weight'] = np.array(
                     [self.class_weights[int(label)] for label in all_val_y_true]
                 )
-                loss = self.loss_func(
-                    y_true=all_val_y_true,
-                    y_pred=all_val_y_pred,
-                    sample_weight=sample_weight,
-                )
-            else:
-                loss = self.loss_func(y_true=all_val_y_true, y_pred=all_val_y_pred)
+            loss = self.loss_func(
+                y_true=all_val_y_true, y_pred=y_pred_for_loss, **loss_kwargs
+            )
             wandb.summary['loss/val_all'] = loss
 
         # empty caches
@@ -934,8 +954,11 @@ class BaseMLModel(SharedBaseModel):
         features_list = []
         if self.use_item_level_features:
             if hasattr(train_batch, 'trial_level_features'):
+                trial_level_features = train_batch.trial_level_features
+                # Flatten to (batch_size, n_features). A plain .squeeze() also
+                # drops the batch dimension when the batch has one trial.
                 features_list.append(
-                    train_batch.trial_level_features.squeeze().to(
+                    trial_level_features.reshape(trial_level_features.shape[0], -1).to(
                         self.feature_builder_device
                     )
                 )

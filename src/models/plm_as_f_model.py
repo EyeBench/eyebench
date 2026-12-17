@@ -406,7 +406,9 @@ class PLMASFModel(BaseModel):
         )
         batch_index = torch.arange(scanpath.shape[0]).unsqueeze(1).expand_as(scanpath)
         scanpath_add1 = scanpath.clone()
-        scanpath_add1[scanpath != SCANPATH_PADDING_VAL] += SCANPATH_PADDING_VAL
+        scanpath_add1[scanpath != SCANPATH_PADDING_VAL] += (
+            1  # skip the <s> token at index 0
+        )
         p_embds_sp_order = merged_p_emb[
             batch_index, scanpath_add1
         ]  # [batch, max_sp_length, emb_dim]

@@ -44,12 +44,16 @@ class AhnModel(BaseModel):
         self.train()
         self.save_hyperparameters()
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self, x: torch.Tensor, fixation_pads: torch.Tensor | None = None
+    ) -> torch.Tensor:
         """
         Forward pass of the model.
 
         Args:
             x (torch.Tensor): The input tensor.
+            fixation_pads (torch.Tensor | None): Number of padded timesteps per
+                sequence.
 
         Returns:
             torch.Tensor: The output tensor.
@@ -71,7 +75,10 @@ class AhnModel(BaseModel):
         batch_data = self.unpack_batch(batch)
         assert batch_data.fixation_features is not None, 'eyes_tensor not in batch_dict'
         labels = batch_data.labels
-        logits, unused_hidden = self(x=batch_data.fixation_features)
+        logits, unused_hidden = self(
+            x=batch_data.fixation_features,
+            fixation_pads=batch_data.fixation_pads,
+        )
 
         if logits.ndim == 1:
             logits = logits.unsqueeze(0)
@@ -118,24 +125,38 @@ class AhnRNNModel(AhnModel):
             ),  # (batch_size, 2)
             nn.ReLU(),
             nn.Linear(model_args.fc_hidden_dim, self.num_classes),  # (batch_size, 2)
-            nn.ReLU(),
         )
 
-    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(
+        self, x: torch.Tensor, fixation_pads: torch.Tensor | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """
         Forward pass of the RNN model.
 
         Args:
-            x (torch.Tensor): The input tensor.
+            x (torch.Tensor): The input tensor (batch_size, seq_len, input_dim),
+                zero-padded at the end.
+            fixation_pads (torch.Tensor | None): Number of padded timesteps per
+                sequence. If None, all timesteps are treated as real.
 
         Returns:
             tuple: A tuple containing the output tensor and hidden representations.
         """
-        # take the last hidden state of the lstm
-        x, _ = self.lstm(x)  # (batch_size, seq_len, hidden_size * 2)
-        x = x[:, -1, :]  # (batch_size, hidden_size * 2)
+        batch_size, seq_len, _ = x.shape
+        if fixation_pads is None:
+            lengths = torch.full((batch_size,), seq_len, dtype=torch.long)
+        else:
+            lengths = (seq_len - fixation_pads).clamp(min=1).to('cpu', torch.long)
+        packed = nn.utils.rnn.pack_padded_sequence(
+            x, lengths, batch_first=True, enforce_sorted=False
+        )
+        # h_n: (num_layers * 2, batch_size, hidden_size). The last two entries
+        # are the top layer's forward state at the last real fixation and its
+        # backward state at the first fixation, so padding never reaches them.
+        _, (h_n, _) = self.lstm(packed)
+        x = torch.cat((h_n[-2], h_n[-1]), dim=1)  # (batch_size, hidden_size * 2)
         hidden_representations = x.clone()
-        x = self.fc(x)  # (batch_size, 2)
+        x = self.fc(x)  # (batch_size, num_classes)
         return x, hidden_representations
 
 
@@ -199,12 +220,16 @@ class AhnCNNModel(AhnModel):
             nn.Linear(fc_hidden_dim2, self.num_classes),  # (batch size, 2)
         )
 
-    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(
+        self, x: torch.Tensor, fixation_pads: torch.Tensor | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """
         Forward pass of the CNN model.
 
         Args:
             x (torch.Tensor): The input tensor.
+            fixation_pads (torch.Tensor | None): Unused; accepted so both Ahn
+                models share one call signature.
 
         Returns:
             tuple: A tuple containing the output tensor and hidden representations.

@@ -141,25 +141,38 @@ class PostFusionModel(BaseMultiModalRoberta):
             gaze_features = batch_data.fixation_features[
                 ..., :longest_batch_scanpath, :
             ]
+            # True marks padded fixations, which must not enter the pooling.
+            scanpath_lengths = self.max_scanpath_length - batch_data.scanpath_pads
+            fixation_padding_mask = torch.arange(
+                int(longest_batch_scanpath), device=gaze_features.device
+            ).unsqueeze(0) >= scanpath_lengths.to(gaze_features.device).unsqueeze(1)
 
         else:
             assert batch_data.eyes is not None
             assert batch_data.input_ids is not None
             gaze_features = batch_data.eyes
+            eye_text_attn_mask = None
+            fixation_padding_mask = None
 
         # permute the gaze_features to (batch_size, d_eyes, max_eye_len)
         gaze_features = gaze_features.permute(0, 2, 1)
 
-        # convert eye_text_attn_mask to bool
+        # Convert eye_text_attn_mask to the boolean format of
+        # nn.MultiheadAttention, where True means "may NOT attend".
+        # grouped_inversions holds 1 for allowed tokens, 0 for others and -1 for
+        # whole padding rows. Padding rows may attend everywhere so their
+        # softmax is defined; they are excluded from pooling below.
         if eye_text_attn_mask is not None:
-            eye_text_attn_mask += 1
-            eye_text_attn_mask = eye_text_attn_mask.bool()
+            is_padding_row = (eye_text_attn_mask == -1).all(dim=-1, keepdim=True)
+            allowed = (eye_text_attn_mask == 1) | is_padding_row
+            eye_text_attn_mask = ~allowed
 
         logits, x = self(
             input_ids=batch_data.input_ids,
             attention_mask=batch_data.input_masks,
             gaze_features=gaze_features,
             eye_text_attn_mask=eye_text_attn_mask,
+            fixation_padding_mask=fixation_padding_mask,
         )
 
         if self.task == TaskTypes.REGRESSION:
@@ -176,7 +189,8 @@ class PostFusionModel(BaseMultiModalRoberta):
         input_ids: torch.Tensor,
         attention_mask: torch.Tensor,
         gaze_features: torch.Tensor,
-        eye_text_attn_mask: torch.Tensor,
+        eye_text_attn_mask: torch.Tensor | None,
+        fixation_padding_mask: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         encoded_fixations = self.fixation_encoder(
             gaze_features
@@ -212,7 +226,12 @@ class PostFusionModel(BaseMultiModalRoberta):
             q_embds_mean_pool = q_embds.sum(dim=1) / q_masks.sum(dim=1).unsqueeze(1).to(
                 q_embds.device
             )
-            x = self.agg_fixation_by_question(eye_text, q_embds_mean_pool)
+            x = self.agg_fixation_by_question(
+                eye_text, q_embds_mean_pool, fixation_padding_mask
+            )
+        elif fixation_padding_mask is not None:
+            keep = (~fixation_padding_mask).unsqueeze(-1).to(eye_text.dtype)
+            x = (eye_text * keep).sum(dim=1) / keep.sum(dim=1).clamp(min=1)
         else:
             x = eye_text.mean(dim=1)
         x = x.squeeze()
@@ -329,13 +348,14 @@ class PostFusionModel(BaseMultiModalRoberta):
 
         return p_embds, q_embds, p_masks, q_masks
 
-    def agg_fixation_by_question(self, eye_text, q_embds):
+    def agg_fixation_by_question(self, eye_text, q_embds, fixation_padding_mask=None):
         # run eye_text_attn through a linear layer so it matches the shape of q_embds
         eye_text_attn = self.project_to_text_dim(eye_text)
         return self.cross_att_agg_eyes_q(
             query=q_embds.unsqueeze(1),
             key=eye_text_attn,
             value=eye_text_attn,
+            key_padding_mask=fixation_padding_mask,
             need_weights=False,
         )[0]
 
