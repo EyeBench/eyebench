@@ -316,7 +316,7 @@ class CopCoProcessor(DatasetProcessor):
         ia_df['paragraph'] = ia_df['unique_trial_id'].map(paragraph)
 
         # Add paragraph-level reading time
-        ia_df['PARAGRAPH_RT'] = ia_df.groupby(Fields.UNIQUE_PARAGRAPH_ID)[
+        ia_df['PARAGRAPH_RT'] = ia_df.groupby('unique_trial_id')[
             'IA_DWELL_TIME'
         ].transform('sum')
         ia_df['IA_DWELL_TIME_%'] = ia_df.groupby('unique_trial_id')[
