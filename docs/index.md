@@ -240,5 +240,5 @@ EyeBench development is supported by:
 ## 🧩 License
 
 All datasets included in EyeBench follow their respective original licenses.
-Code released under the [MIT License](LICENSE).
+Code released under the [MIT License](https://opensource.org/license/mit).
 

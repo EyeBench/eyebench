@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block htmltitle %}
+  {% if page.is_homepage %}
+    <title>EyeBench Documentation: Predictive Modeling from Eye Movements in Reading</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block extrahead %}
+  {% set title = (page.title ~ " - " ~ config.site_name) if page.title and not page.is_homepage else "EyeBench Documentation" %}
+  {% set image = "https://eyebench.github.io/static/images/social_preview.png" %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EyeBench">
+  <meta property="og:title" content="{{ title | e }}">
+  <meta property="og:description" content="{{ config.site_description | e }}">
+  <meta property="og:url" content="{{ page.canonical_url | e }}">
+  <meta property="og:image" content="{{ image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title | e }}">
+  <meta name="twitter:description" content="{{ config.site_description | e }}">
+  <meta name="twitter:image" content="{{ image }}">
+{% endblock %}
