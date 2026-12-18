@@ -1,6 +1,12 @@
 site_name: EyeBench
+site_url: https://eyebench.github.io/eyebench/
+site_description: >-
+  EyeBench documentation: install, data, models and leaderboard results for
+  predictive modeling from eye movements in reading (NeurIPS 2025).
+repo_url: https://github.com/EyeBench/eyebench
 theme:
   name: material
+  custom_dir: docs_theme
   features:
     - navigation.top
     - navigation.path
