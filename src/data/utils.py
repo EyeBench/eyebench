@@ -545,10 +545,16 @@ def compute_fixation_trial_level_features(
 
 
 def calc_reading_speed(trial: pd.DataFrame) -> float:
+    """Words per ms of total dwell time on the paragraph.
+
+    Trials with no dwell time on any word (PARAGRAPH_RT == 0) return NaN,
+    which compute_trial_level_features fills with 0 like other missing features.
+    """
     num_of_words = len(trial)
-    return (
-        num_of_words / (trial[~trial['PARAGRAPH_RT'].isna()]['PARAGRAPH_RT'].values[0])
-    )
+    paragraph_rt = trial[~trial['PARAGRAPH_RT'].isna()]['PARAGRAPH_RT'].values[0]
+    if paragraph_rt <= 0:
+        return float('nan')
+    return num_of_words / paragraph_rt
 
 
 def compute_ia_trial_level_features(
