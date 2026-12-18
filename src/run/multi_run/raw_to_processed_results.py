@@ -323,7 +323,9 @@ def aggregate_df(
 
         # Convert error to percentage and round
         if metric_type == 'Regression':
-            res_df[err_col] = res_df[err_col].round(1)
+            # Same precision as the regression mean (2 decimals); with 1
+            # decimal most R² errors printed as ± 0.0.
+            res_df[err_col] = res_df[err_col].round(2)
         else:
             res_df[err_col] = (100 * res_df[err_col]).round(1)
 

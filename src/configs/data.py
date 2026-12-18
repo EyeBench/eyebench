@@ -17,7 +17,7 @@ class DataArgs:
 
     Attributes:
         n_folds (int): Number of folds for cross-validation.
-        fold_index (int): Defines the test fold. +1 is validation, rest (out of n_folds) are train.
+        fold_index (int): Defines the validation fold. +1 (mod n_folds) is the test fold, rest (out of n_folds) are train.
         subject_column (str): Column that defines the subject.
         unique_item_column (str): Column that defines an item.
         ia_query (str | None): Interest area query for filtering rows.

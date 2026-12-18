@@ -297,11 +297,22 @@ class FoldSplitter:
 
         train_indices = np.array(train_subjects_indx.intersection(train_items_indx))
 
+        # "Seen" means seen in training (paper, Section 3.6). Validation-only
+        # readers and texts never appear in training, so trials pairing them
+        # with test texts or test readers belong to no evaluation regime.
         seen_subject_unseen_item_test_indices = np.array(
-            test_items_indx.intersection(train_subjects_indx.union(val_subjects_indx))
+            test_items_indx.intersection(train_subjects_indx)
         )
         unseen_subject_seen_item_test_indices = np.array(
-            train_items_indx.union(val_items_indx).intersection(test_subjects_indx)
+            train_items_indx.intersection(test_subjects_indx)
+        )
+        unused_indices = test_items_indx.intersection(val_subjects_indx).union(
+            val_items_indx.intersection(test_subjects_indx)
+        )
+        logger.info(
+            f'{len(unused_indices)} trials pair validation readers or texts with '
+            'test texts or readers and are not used in fold '
+            f'{fold_index}.'
         )
         unseen_subject_unseen_item_test_indices = np.array(
             test_items_indx.intersection(test_subjects_indx)
@@ -323,7 +334,7 @@ class FoldSplitter:
             unseen_subject_unseen_item_test_indices
         ) + len(unseen_subject_unseen_item_val_indices) + len(
             unseen_subject_seen_item_val_indices
-        ) + len(seen_subject_unseen_item_val_indices), (
+        ) + len(seen_subject_unseen_item_val_indices) + len(unused_indices), (
             'Data subsets do not sum to all the data'
         )
 
@@ -674,8 +685,8 @@ def _get_data(
     for key_ in group_keys.itertuples(name=None, index=False):
         try:
             all_indices.append(groups[key_])
-        except:  # noqa: E722
-            breakpoint()
+        except KeyError as err:
+            raise KeyError(f'Group key {key_} not found in the raw data') from err
 
     # Concatenate all indices once, avoid repeated union
     combined_index = pd.Index(np.concatenate(all_indices))

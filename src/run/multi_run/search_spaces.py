@@ -272,7 +272,7 @@ ml_search_space_by_model_name: dict[MLModelNames, dict] = {
                 },
                 'sklearn_pipeline_param_clf__coef0': {'values': [0.0]},
                 'sklearn_pipeline_param_clf__shrinking': {'values': [True]},
-                'sklearn_pipeline_param_clf__probability': {'values': [False]},
+                'sklearn_pipeline_param_clf__probability': {'values': [True]},
                 'sklearn_pipeline_param_clf__tol': {'values': [0.001]},
                 'sklearn_pipeline_param_clf__class_weight': {
                     'values': ['balanced', None]
